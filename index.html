@@ -200,15 +200,10 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
 .more:focus-visible,.retry:focus-visible,.share:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .share{cursor:pointer;color:var(--ink);font:600 17px/1 "Assistant","Arial Hebrew",Arial,sans-serif}
 .share svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.det-btn[disabled]{cursor:progress;opacity:.92}
-.det-btn[disabled]:hover{transform:none}
 .det-msg{margin:14px 0 0;padding:14px 18px;border-radius:12px;background:color-mix(in srgb,var(--band2) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--band2) 25%,var(--line));font-size:16px}
 .det-msg:empty{display:none}
 .det-msg p{margin:0}.det-msg p+p{color:var(--mute);font-size:15px}
 .det-msg .retry{margin-top:12px}
-.bar-run{height:6px;border-radius:99px;margin-top:12px;overflow:hidden;background:var(--line)}
-.bar-run i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(to left,var(--band),var(--band3))}
-@media(prefers-reduced-motion:no-preference){.bar-run i{animation:run 1.6s ease-in-out infinite alternate}@keyframes run{from{margin-inline-start:0}to{margin-inline-start:65%}}}
 .wait{height:150px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;opacity:.6}
 @media(max-width:560px){.hd-side{width:100%;justify-content:space-between}}
 @media print{header,nav.bar,aside,.links,.back,.det-btn,.det-close,.chips{display:none!important}body{padding:0;background:#fff}}
@@ -249,7 +244,7 @@ const fd=s=>fmt(pd(s),LONG_DATE);
 const SOURCES=[{id:'youtube',name:'יוטיוב'},{id:'spotify',name:'ספוטיפיי'},{id:'podcast',name:'פודקאסט'}];
 const PAGE=20;
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-let SERVER='',TOPICS=[],CHANNELS=[],ARTICLES=[];
+let TOPICS=[],CHANNELS=[],ARTICLES=[];
 
 const getJSON=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json()};
 const cache=new Map();
@@ -267,7 +262,7 @@ const safeURL=u=>/^https?:\/\//.test(u)?u:'#';
 /* ---------- lists ---------- */
 const srcLine=a=>{const c=ch(a.channel);return `<div class="src">${icon(c.source)}<span>${esc(srcName(c.source))}</span><span>·</span><a href="#c-${esc(c.id)}">${esc(c.name)}</a>${a.episode?`<span>·</span><span>${esc(a.episode)}</span>`:''}</div>`};
 const chips=a=>`<div class="chips">${a.topics.filter(tp).map(t=>`<a class="chip t-${esc(t)}" href="#t-${esc(t)}">${esc(tp(t).name)}</a>`).join('')}</div>`;
-const result=(a,i=0)=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="#a-${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail==='ready'?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
+const result=(a,i=0)=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="#a-${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
 const dayName=s=>{const n=Math.round((new Date().setHours(0,0,0,0)-pd(s))/864e5);return n===0?'נוספו היום':n===1?'נוספו אתמול':'נוספו ב־'+fmt(pd(s),{day:'numeric',month:'long',...(pd(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
 let shown=PAGE;
 const list=(arr,byDay)=>{
@@ -289,63 +284,17 @@ const homeList=()=>query.trim()?(r=>`<p class="sub">${r.length?r.length===1?"ת�
 const longHTML=(id,d)=>`<p class="det-intro">סיכום מורחב של הפרק, לפי סדר הנושאים שעלו בו · כ־${Math.max(2,Math.round(d.sections.reduce((n,s)=>n+s.p.join(' ').split(/\s+/).length,0)/180))} דקות קריאה</p><nav class="det-toc" aria-label="נושאי הפרק"><b>בפרק</b><ol>${d.sections.map((s,i)=>`<li><button type="button" data-go="det-${esc(id)}-${i}">${esc(s.h)}</button></li>`).join('')}</ol></nav>
   ${d.sections.map((s,i)=>`<section><h3 id="det-${esc(id)}-${i}" tabindex="-1">${esc(s.h)}</h3>${s.p.map(p=>`<p>${esc(p)}</p>`).join('')}</section>`).join('')}
   <button class="det-close" type="button">↑ סגירת הפירוט</button>`;
-const det=a=>a.detail==='none'
-  ?`<div class="det"><div class="det-msg">הפירוט יתאפשר כשהפרק יעלה בפיד הפודקאסט ויתומלל.</div></div>`
-  :`<div class="det" data-id="${esc(a.id)}"><button class="det-btn" type="button" aria-expanded="false" aria-controls="det-body"><span class="det-lbl">פירוט</span><small>${a.detail==='ready'?'· סיכום מורחב':'· ייכתב עכשיו, כדקה־שתיים'}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-  <div class="det-msg" role="status"></div><div class="det-body" id="det-body" hidden></div></div>`;
-const MSG={
-  offline:['המחשב שכותב את הפירוט כבוי או לא מחובר כרגע.','התקציר זמין כרגיל. אפשר לנסות את הפירוט שוב מאוחר יותר.'],
-  busy:['נכתבו הרבה פירוטים בזמן האחרון, ויש הגבלה על הקצב.','נסו שוב בעוד כשעה.'],
-  'no-transcript':['אין עדיין תמלול לפרק הזה, ולכן אי אפשר לכתוב לו פירוט.'],
-  unknown:['הפרק עוד לא מוכר לשרת הפירוט.','נסו שוב בעוד כמה דקות.'],
-  error:['כתיבת הפירוט נכשלה.','אפשר לנסות שוב.']
-};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-class Problem extends Error{}
-const ask=async(id,method)=>{
-  let r,d;
-  try{
-    r=await fetch(`${SERVER}/detail/${encodeURIComponent(id)}`,{method,headers:{'ngrok-skip-browser-warning':'1'},signal:AbortSignal.timeout(20000)});
-    d=await r.json();
-  }catch(_){throw new Problem('offline')}
-  if(r.status===200&&d.sections)return d;
-  if(r.status===202)return null;
-  throw new Problem(d.status in MSG?d.status:'error');
-};
-const askServer=async(id,alive)=>{
-  if(!SERVER)throw new Problem('offline');
-  let d=await ask(id,'POST'),misses=0;
-  const end=Date.now()+12*60e3;
-  while(!d&&alive()&&Date.now()<end){
-    await sleep(3000);
-    try{d=await ask(id,'GET');misses=0}
-    catch(e){if(e.message!=='offline'||++misses>4)throw e} // a short network drop is fine
-  }
-  if(!d&&alive())throw new Problem('error');
-  return d;
-};
+const det=a=>a.detail?`<div class="det" data-id="${esc(a.id)}"><button class="det-btn" type="button" aria-expanded="false" aria-controls="det-body"><span class="det-lbl">פירוט</span><small>· סיכום מורחב</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="det-msg" role="status"></div><div class="det-body" id="det-body" hidden></div></div>`:'';
 const openDetail=async box=>{
-  const id=box.dataset.id,a=ARTICLES.find(x=>x.id===id),btn=box.querySelector('.det-btn'),lbl=box.querySelector('.det-lbl'),msg=box.querySelector('.det-msg'),body=box.querySelector('.det-body');
+  if(!box)return;
+  const id=box.dataset.id,btn=box.querySelector('.det-btn'),lbl=box.querySelector('.det-lbl'),msg=box.querySelector('.det-msg'),body=box.querySelector('.det-body');
   const show=open=>{body.hidden=!open;btn.setAttribute('aria-expanded',String(open));lbl.textContent=open?'סגירת הפירוט':'פירוט';history.replaceState(null,'','#'+(open?'d-':'a-')+id)};
   if(!body.hidden)return show(false);
   if(!body.innerHTML){
-    if(btn.disabled)return;
-    btn.disabled=true;lbl.textContent='רגע…';msg.innerHTML='';
-    try{
-      let d=null;
-      if(a.detail==='ready')d=await load(longURL(id)).catch(()=>null);
-      if(!d){
-        msg.innerHTML='<p>הפירוט נכתב עכשיו מתוך תמלול הפרק.</p><p>בדרך כלל זה לוקח דקה־שתיים. הוא יופיע כאן לבד.</p><div class="bar-run"><i></i></div>';
-        d=await askServer(id,()=>box.isConnected);
-        if(!d)return; // the reader left this article
-        cache.set(longURL(id),Promise.resolve(d));a.detail='ready';
-        btn.querySelector('small').textContent='· סיכום מורחב';
-      }
-      msg.innerHTML='';body.innerHTML=longHTML(id,d);
-    }catch(e){
-      msg.innerHTML=(MSG[e.message]||MSG.error).map(t=>`<p>${esc(t)}</p>`).join('')+(e.message==='no-transcript'?'':'<button class="retry" type="button">ניסיון נוסף</button>');
-      lbl.textContent='פירוט';return;
-    }finally{btn.disabled=false}
+    msg.innerHTML='';
+    try{body.innerHTML=longHTML(id,await load(longURL(id)))}
+    catch(_){msg.innerHTML='<p>הפירוט לא נטען. בדקו את החיבור לאינטרנט.</p><button class="retry" type="button">ניסיון נוסף</button>';return}
     if(!box.isConnected)return;
   }
   show(true);
@@ -423,7 +372,7 @@ paintTheme();
 $('#today').textContent=fmt(new Date(),{weekday:'long',...LONG_DATE});
 try{
   const d=await getJSON('AbstractS/index.json');
-  SERVER=(d.server||'').replace(/\/$/,'');TOPICS=d.topics;CHANNELS=d.channels;ARTICLES=d.articles;
+  TOPICS=d.topics;CHANNELS=d.channels;ARTICLES=d.articles;
   $('#updated').textContent='עודכן: '+fmt(new Date(d.updated),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.';
   go();
 }catch(_){$('#view').innerHTML='<p class="empty">האתר לא נטען. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>'}
