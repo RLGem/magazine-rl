@@ -211,6 +211,13 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
 .det-msg .retry{margin-top:12px}
 .wait{height:150px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;opacity:.6}
 @media(max-width:560px){.hd-side{width:100%;justify-content:space-between}}
+/* light for the nightly run: green = succeeded, red = failed, gray = did not run */
+.run{display:inline-flex;align-items:center;gap:8px;min-height:32px;min-width:32px;justify-content:center;padding:4px 8px;border:0;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.run i{flex:none;width:14px;height:14px;border-radius:50%;background:#7d8196;border:2px solid rgba(255,255,255,.75)}
+.run.ok i{background:#22e06a;box-shadow:0 0 10px 2px #22e06a}
+.run.bad i{background:#ff2d2d;box-shadow:0 0 10px 2px #ff2d2d}
+.run span{white-space:nowrap}
+@media(max-width:560px){.hd-side{flex-wrap:wrap}.run[aria-expanded=true]{flex-basis:100%}}
 @media print{header,nav.bar,aside,.links,.back,.det-btn,.det-close,.chips{display:none!important}body{padding:0;background:#fff}}
 </style>
 </head>
@@ -226,7 +233,7 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
       <h1>מגזין <span class="rl">RL</span></h1>
       <p>תקצירי הפרקים החדשים מהערוצים שאני עוקב אחריהם</p>
     </a>
-    <div class="hd-side"><div class="today" id="today"></div><button class="theme" id="theme" type="button"></button></div>
+    <div class="hd-side"><button class="run" id="run" type="button" aria-expanded="false"><i></i><span hidden></span></button><div class="today" id="today"></div><button class="theme" id="theme" type="button"></button></div>
   </div>
 </header>
 <main class="wrap"><div id="view" class="view"><div class="wait"></div><div class="wait"></div><div class="wait"></div></div></main>
@@ -379,7 +386,21 @@ $('#theme').addEventListener('click',()=>{const t=dark()?'light':'dark';document
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme);
 addEventListener('popstate',go);
 
+/* ---------- nightly run light ---------- */
+// The run starts at 3:00 Israel time. It gets two hours before a missing one turns the light off.
+const lastDue=now=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+  let since=(+p.hour*60+ +p.minute-180+1440)%1440;if(since<120)since+=1440;
+  return now-(since+90)*6e4}; // 90 minutes of slack for clock changes
+const paintRun=async()=>{let s=null;try{s=await getJSON('status.json')}catch(_){}
+  const when=s&&new Date(s.finished),on=when&&when>=lastDue(new Date()),b=$('#run');
+  const at=when?fmt(when,{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const text=on?(s.ok?`הריצה האחרונה הצליחה · ${at}`:`הריצה האחרונה נכשלה · ${at}`):s?`הריצה הלילית לא רצה · אחרונה: ${at}`:'אין מידע על הריצה הלילית';
+  b.className='run'+(on?s.ok?' ok':' bad':'');b.title=text;b.setAttribute('aria-label',text);b.querySelector('span').textContent=text};
+$('#run').addEventListener('click',()=>{const x=$('#run span');x.hidden=!x.hidden;$('#run').setAttribute('aria-expanded',String(!x.hidden))});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintRun()});
+
 /* ---------- start ---------- */
+paintRun();
 paintTheme();
 $('#today').textContent=fmt(new Date(),{weekday:'long',...LONG_DATE});
 try{
