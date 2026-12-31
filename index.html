@@ -272,7 +272,7 @@ const safeURL=u=>/^https?:\/\//.test(u)?u:'#';
 /* ---------- lists ---------- */
 const srcLine=a=>{const c=ch(a.channel);return `<div class="src">${icon(c.source)}<span>${esc(srcName(c.source))}</span><span>·</span><a href="#c-${esc(c.id)}">${esc(c.name)}</a>${a.episode?`<span>·</span><span>${esc(a.episode)}</span>`:''}</div>`};
 const chips=a=>`<div class="chips">${a.topics.filter(tp).map(t=>`<a class="chip t-${esc(t)}" href="#t-${esc(t)}">${esc(tp(t).name)}</a>`).join('')}</div>`;
-const result=(a,i=0)=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="#a-${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
+const result=(a,i=0)=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="${esc(address('a-'+a.id))}" data-go="a-${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
 const dayName=s=>{const n=Math.round((new Date().setHours(0,0,0,0)-pd(s))/864e5);return n===0?'נוספו היום':n===1?'נוספו אתמול':'נוספו ב־'+fmt(pd(s),{day:'numeric',month:'long',...(pd(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
 let shown=PAGE;
 const list=(arr,byDay)=>{
@@ -364,7 +364,7 @@ const go=async()=>{shown=PAGE;await render();scrollTo(0,0)};
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const t=s=>e.target.closest(s);let b;
-  if(b=t('a[href^="#"]')){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();history.pushState(null,'',address(b.getAttribute('href').slice(1)));go()}
+  if(b=t('a[href^="#"],a[data-go]')){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();history.pushState(null,'',address(b.dataset.go||b.getAttribute('href').slice(1)));go()}
   else if(b=t('.det-toc button')){const el=document.getElementById(b.dataset.go);el.scrollIntoView({block:'start',behavior:RM.matches?'auto':'smooth'});el.focus({preventScroll:true})}
   else if(b=t('.det-btn,.retry'))openDetail(b.closest('.det'));
   else if(b=t('.det-close')){const box=b.closest('.det'),btn=box.querySelector('.det-btn');openDetail(box);btn.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});btn.focus({preventScroll:true})}
