@@ -84,7 +84,7 @@ article p{margin:0 0 18px}
 .tile.on b{color:var(--acc)}
 .empty{color:var(--mute);padding:20px 0}
 nav.bar{position:fixed;inset-inline:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav.bar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav.bar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.bar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;text-decoration:none;font-size:14px;font-weight:600;color:var(--mute)}
 nav.bar a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.bar a.on{color:var(--acc)}
@@ -210,12 +210,16 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
 .det-msg p{margin:0}.det-msg p+p{color:var(--mute);font-size:15px}
 .det-msg .retry{margin-top:12px}
 .wait{height:150px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;opacity:.6}
-@media(max-width:560px){.hd-side{width:100%;justify-content:space-between}}
+@media(max-width:560px){.hd-side{width:100%;justify-content:space-between}.run,.today{font-size:14px;padding-inline:10px}}
+aside .box+.box{margin-top:18px}
+.pl-name{width:fit-content;max-width:100%}
+.in-lists{color:var(--mute);font-size:15px;margin:10px 0}.in-lists a{color:var(--acc);font-weight:600}
 /* light for the nightly run: green = succeeded, red = failed, gray = did not run */
-.run{display:inline-flex;align-items:center;gap:8px;min-height:32px;min-width:32px;justify-content:center;padding:4px 8px;border:0;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.run{display:inline-flex;align-items:center;gap:8px;min-height:38px;justify-content:center;padding:4px 12px;border:1px solid rgba(255,255,255,.32);border-radius:99px;background:rgba(0,0,0,.22);color:#fff;font:inherit;font-size:15px;cursor:pointer}
 .run i{flex:none;width:14px;height:14px;border-radius:50%;background:#7d8196;border:2px solid rgba(255,255,255,.75)}
 .run.ok i{background:#22e06a;box-shadow:0 0 10px 2px #22e06a}
 .run.bad i{background:#ff2d2d;box-shadow:0 0 10px 2px #ff2d2d}
+.run b{font-weight:600;white-space:nowrap}.run[aria-expanded=true] b{display:none}
 .run span{white-space:nowrap}
 @media(max-width:560px){.hd-side{flex-wrap:wrap}.run[aria-expanded=true]{flex-basis:100%}}
 @media print{header,nav.bar,aside,.links,.back,.det-btn,.det-close,.chips{display:none!important}body{padding:0;background:#fff}}
@@ -233,7 +237,7 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
       <h1>מגזין <span class="rl">RL</span></h1>
       <p>תקצירי הפרקים החדשים מהערוצים שאני עוקב אחריהם</p>
     </a>
-    <div class="hd-side"><button class="run" id="run" type="button" aria-expanded="false"><i></i><span hidden></span></button><div class="today" id="today"></div><button class="theme" id="theme" type="button"></button></div>
+    <div class="hd-side"><button class="run" id="run" type="button" aria-expanded="false"><i></i><b>ריצת לילה</b><span hidden></span></button><div class="today" id="today"></div><button class="theme" id="theme" type="button"></button></div>
   </div>
 </header>
 <main class="wrap"><div id="view" class="view"><div class="wait"></div><div class="wait"></div><div class="wait"></div></div></main>
@@ -243,6 +247,7 @@ header::after{animation:float 12s ease-in-out infinite alternate-reverse}
     <a href="#" id="nav-home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>בית</a>
     <a href="#topics" id="nav-topics"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>נושאים</a>
     <a href="#channels" id="nav-channels"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>ערוצים</a>
+    <a href="#playlists" id="nav-playlists"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h7"/><path d="M16 13.5l5 3-5 3z"/></svg>פלייליסטים</a>
   </div>
 </nav>
 <script type="module">
@@ -255,13 +260,14 @@ const LONG_DATE={day:'numeric',month:'long',year:'numeric'};
 const fd=s=>fmt(pd(s),LONG_DATE);
 const SOURCES=[{id:'youtube',name:'יוטיוב'},{id:'spotify',name:'ספוטיפיי'},{id:'podcast',name:'פודקאסט'}];
 const PAGE=20;
-// Articles live at a/<id>.html, a real address, so links shared in WhatsApp get their own title.
+// Articles live at a/<id>.html and playlists at p/<id>.html, real addresses, so links shared in WhatsApp get their own title.
 const ROOT=new URL('.',location.href).href;
 document.head.insertAdjacentHTML('afterbegin',`<base href="${ROOT}">`);
-const address=h=>{const m=h.match(/^([ad])-(.+)$/);return m?`${ROOT}a/${m[2]}.html${m[1]==='d'?'#detail':''}`:ROOT+(h?'#'+h:'')};
-const place=()=>{const m=location.pathname.match(/\/a\/([\w-]+)\.html$/);return m?(location.hash==='#detail'?'d-':'a-')+m[1]:decodeURIComponent(location.hash.slice(1))};
+const address=h=>{const m=h.match(/^([adp])-(.+)$/);return m?`${ROOT}${m[1]==='p'?'p':'a'}/${m[2]}.html${m[1]==='d'?'#detail':''}`:ROOT+(h?'#'+h:'')};
+const place=()=>{const m=location.pathname.match(/\/([ap])\/([\w-]+)\.html$/);return m?(m[1]==='p'?'p-':location.hash==='#detail'?'d-':'a-')+m[2]:decodeURIComponent(location.hash.slice(1))};
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-let TOPICS=[],CHANNELS=[],ARTICLES=[];
+// ARTICLES is everything; FEED leaves out episodes added from a link to a playlist.
+let TOPICS=[],CHANNELS=[],ARTICLES=[],FEED=[],PLAYLISTS=[];
 
 const getJSON=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json()};
 const cache=new Map();
@@ -270,6 +276,10 @@ const shortURL=id=>`AbstractS/${encodeURIComponent(id)}.json`;
 const longURL=id=>`Long%20AbstractS/${encodeURIComponent(id)}.json`;
 
 const ch=id=>CHANNELS.find(c=>c.id===id)||{id,name:id};
+const show=a=>a.from||ch(a.channel);
+const pl=id=>PLAYLISTS.find(p=>p.id===id);
+const inList=p=>p.articles.map(id=>ARTICLES.find(a=>a.id===id)).filter(Boolean).reverse(); // newest first
+const count=n=>n===1?'פרק אחד':`${n} פרקים`;
 const tp=id=>TOPICS.find(t=>t.id===id);
 const srcId=s=>SOURCES.some(x=>x.id===s)?s:'podcast';
 const srcName=s=>SOURCES.find(x=>x.id===srcId(s)).name;
@@ -277,9 +287,9 @@ const icon=s=>`<span class="dot ${srcId(s)}" aria-hidden="true"><svg viewBox="0 
 const safeURL=u=>/^https?:\/\//.test(u)?u:'#';
 
 /* ---------- lists ---------- */
-const srcLine=a=>{const c=ch(a.channel);return `<div class="src">${icon(c.source)}<span>${esc(srcName(c.source))}</span><span>·</span><a href="#c-${esc(c.id)}">${esc(c.name)}</a>${a.episode?`<span>·</span><span>${esc(a.episode)}</span>`:''}</div>`};
+const srcLine=a=>{const c=show(a);return `<div class="src">${icon(c.source)}<span>${esc(srcName(c.source))}</span><span>·</span>${a.from?`<span dir="auto">${esc(c.name)}</span>`:`<a href="#c-${esc(c.id)}">${esc(c.name)}</a>`}${a.episode?`<span>·</span><span>${esc(a.episode)}</span>`:''}</div>`};
 const chips=a=>`<div class="chips">${a.topics.filter(tp).map(t=>`<a class="chip t-${esc(t)}" href="#t-${esc(t)}">${esc(tp(t).name)}</a>`).join('')}</div>`;
-const result=(a,i=0)=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="${esc(address('a-'+a.id))}" data-go="a-${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
+const result=(a,i=0,open='a-')=>`<div class="res t-${esc(a.topics[0])}" style="--i:${Math.min(i,14)}">${srcLine(a)}<h3><a href="${esc(address(open+a.id))}" data-go="${open}${esc(a.id)}">${esc(a.title)}</a></h3><p class="snip"><span class="d">${esc(fd(a.published))} · </span>${esc(a.snippet)}</p><div class="foot">${chips(a)}<span class="has-det">${esc([a.duration,a.detail?'כולל פירוט':''].filter(Boolean).join(' · '))}</span></div></div>`;
 const dayName=s=>{const n=Math.round((new Date().setHours(0,0,0,0)-pd(s))/864e5);return n===0?'נוספו היום':n===1?'נוספו אתמול':'נוספו ב־'+fmt(pd(s),{day:'numeric',month:'long',...(pd(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
 let shown=PAGE;
 const list=(arr,byDay)=>{
@@ -288,14 +298,15 @@ const list=(arr,byDay)=>{
   const items=arr.slice(0,shown).map((a,i)=>{const head=byDay&&a.added!==day?`<div class="day">${esc(dayName(day=a.added))}</div>`:'';return head+result(a,i%PAGE)}).join('');
   return items+(arr.length>shown?`<button class="more" type="button">עוד ${Math.min(PAGE,arr.length-shown)} כתבות</button>`:'');
 };
+const listBox=()=>PLAYLISTS.length?`<div class="box lists"><h4>הפלייליסטים שלי</h4><div class="grp"><ul>${PLAYLISTS.map(p=>`<li><a href="${esc(address('p-'+p.id))}" data-go="p-${esc(p.id)}"><span dir="auto">${esc(p.name)}</span><span class="n">${inList(p).length}</span></a></li>`).join('')}</ul></div></div>`:'';
 const chanBox=()=>`<div class="box"><h4>הערוצים שלי</h4>${SOURCES.map(s=>{
   const cs=CHANNELS.filter(c=>srcId(c.source)===s.id).sort((a,b)=>a.name.localeCompare(b.name,'he'));
   return cs.length?`<div class="grp"><h5>${icon(s.id)}${esc(s.name)}</h5><ul>${cs.map(c=>`<li><a href="#c-${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${ARTICLES.filter(a=>a.channel===c.id).length}</span></a></li>`).join('')}</ul></div>`:''}).join('')}</div>`;
 const norm=s=>String(s??'').toLowerCase().replace(/["'״׳]/g,'');
 const search=q=>{const words=norm(q).split(/\s+/).filter(Boolean);
-  return ARTICLES.filter(a=>{const text=norm([a.title,a.epTitle,a.episode,a.snippet,ch(a.channel).name,ch(a.channel).host,...a.topics.map(t=>tp(t)?.name)].join(' '));return words.every(w=>text.includes(w))})};
+  return ARTICLES.filter(a=>{const text=norm([a.title,a.epTitle,a.episode,a.snippet,show(a).name,show(a).host,...PLAYLISTS.filter(p=>p.articles.includes(a.id)).map(p=>p.name),...a.topics.map(t=>tp(t)?.name)].join(' '));return words.every(w=>text.includes(w))})};
 let query='';
-const homeList=()=>query.trim()?(r=>`<p class="sub">${r.length?r.length===1?"תוצאה אחת":`${r.length} תוצאות`:'לא נמצאו כתבות. נסו מילה אחרת.'}</p>${r.length?list(r):''}`)(search(query)):list(ARTICLES,true);
+const homeList=()=>query.trim()?(r=>`<p class="sub">${r.length?r.length===1?"תוצאה אחת":`${r.length} תוצאות`:'לא נמצאו כתבות. נסו מילה אחרת.'}</p>${r.length?list(r):''}`)(search(query)):list(FEED,true);
 
 /* ---------- details ---------- */
 const longHTML=(id,d)=>`<p class="det-intro">סיכום מורחב של הפרק, לפי סדר הנושאים שעלו בו · כ־${Math.max(2,Math.round(d.sections.reduce((n,s)=>n+s.p.join(' ').split(/\s+/).length,0)/180))} דקות קריאה</p><nav class="det-toc" aria-label="נושאי הפרק"><b>בפרק</b><ol>${d.sections.map((s,i)=>`<li><button type="button" data-go="det-${esc(id)}-${i}">${esc(s.h)}</button></li>`).join('')}</ol></nav>
@@ -318,34 +329,40 @@ const openDetail=async box=>{
 };
 
 /* ---------- views ---------- */
+const shareBtn=go=>`<button class="btn share" type="button" data-go="${esc(go)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span>שיתוף</span></button>`;
+const inLists=a=>{const ps=PLAYLISTS.filter(p=>p.articles.includes(a.id));return ps.length?`<p class="in-lists">בפלייליסט: ${ps.map(p=>`<a href="${esc(address('p-'+p.id))}" data-go="p-${esc(p.id)}" dir="auto">${esc(p.name)}</a>`).join(' · ')}</p>`:''};
 const back=(href,text)=>`<a class="back" href="${href}">→ ${text}</a>`;
 const HOME=back('#','חזרה לעמוד הבית');
-const withSide=html=>`<div class="grid">${html}<aside>${chanBox()}</aside></div>`;
+const withSide=html=>`<div class="grid">${html}<aside>${listBox()}${chanBox()}</aside></div>`;
 const views={
-  home:()=>withSide(`<section><h2>פרקים חדשים</h2><p class="sub">${ARTICLES.length} תקצירים, החדשים למעלה</p><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="חיפוש לפי נושא, אורח או ערוץ" aria-label="חיפוש בכתבות" value="${esc(query)}"></div><div id="results">${homeList()}</div></section>`),
+  home:()=>withSide(`<section><h2>פרקים חדשים</h2><p class="sub">${FEED.length} תקצירים, החדשים למעלה</p><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="חיפוש לפי נושא, אורח או ערוץ" aria-label="חיפוש בכתבות" value="${esc(query)}"></div><div id="results">${homeList()}</div></section>`),
   topics:()=>`<h2>נושאים</h2><p class="sub">בחרו נושא כדי לראות את הכתבות שלו</p><div class="tiles">${TOPICS.map((t,i)=>{const n=ARTICLES.filter(a=>a.topics.includes(t.id)).length;
     return `<a class="tile t-${esc(t.id)}${n?' on':''}" style="--i:${i}" href="#t-${esc(t.id)}"><b>${esc(t.name)}</b><span class="n">${n===1?'כתבה אחת':n?n+' כתבות':'אין עדיין כתבות'}</span></a>`}).join('')}</div><p>${HOME}</p>`,
   topic:id=>withSide(`<section>${back('#topics','כל הנושאים')}<h2>${esc(tp(id).name)}</h2><p class="sub">כתבות בנושא ${esc(tp(id).name)}</p>${list(ARTICLES.filter(a=>a.topics.includes(id)))}<p>${HOME}</p></section>`),
   channels:()=>`<h2>ערוצים</h2><p class="sub">כל הערוצים שאני עוקב אחריהם, לפי מקור</p>${chanBox()}<p>${HOME}</p>`,
   channel:c=>withSide(`<section>${back('#channels','כל הערוצים')}<h2>${esc(c.name)}</h2><p class="sub">${icon(c.source)} ${esc(srcName(c.source))}${c.host?' · '+esc(c.host):''}</p>${list(ARTICLES.filter(a=>a.channel===c.id))}</section>`),
-  article:a=>{const c=ch(a.channel);return withSide(`<article>${HOME}${srcLine(a)}<h2>${esc(a.title)}</h2>
+  playlists:()=>`<h2>פלייליסטים</h2><p class="sub">אוספים של פרקים לפי נושא</p>${PLAYLISTS.length?`<div class="tiles">${PLAYLISTS.map((p,i)=>`<a class="tile on t-${esc(inList(p)[0].topics[0])}" style="--i:${i}" href="${esc(address('p-'+p.id))}" data-go="p-${esc(p.id)}"><b dir="auto">${esc(p.name)}</b><span class="n">${count(inList(p).length)}</span></a>`).join('')}</div>`:'<p class="empty">אין עדיין פלייליסטים.</p>'}<p>${HOME}</p>`,
+  playlist:p=>withSide(`<section>${back('#playlists','כל הפלייליסטים')}<h2 dir="auto" class="pl-name">${esc(p.name)}</h2><p class="sub">${count(inList(p).length)}, האחרון שנוסף למעלה</p><div class="links">${shareBtn('p-'+p.id)}</div>${inList(p).slice(0,shown).map((a,i)=>result(a,i%PAGE,a.detail?'d-':'a-')).join('')}${inList(p).length>shown?'<button class="more" type="button">עוד פרקים</button>':''}</section>`),
+  article:a=>{const c=show(a);return withSide(`<article>${HOME}${srcLine(a)}<h2>${esc(a.title)}</h2>
     <div class="meta">${esc([(a.episode?a.episode+': ':'')+'"'+a.epTitle+'"',c.host,fd(a.published),a.duration].filter(Boolean).join(' · '))}</div>
     ${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}
     ${det(a)}
     <div class="note">${esc(a.note)}</div>
-    <div class="links">${a.links.map(l=>`<a class="btn ${srcId(l.source)}" href="${esc(safeURL(l.url))}" target="_blank" rel="noopener">${icon(l.source)}${esc(l.label)}</a>`).join('')}<button class="btn share" type="button" data-id="${esc(a.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span>שיתוף</span></button></div>
-    ${chips(a)}</article>`)}
+    <div class="links">${a.links.map(l=>`<a class="btn ${srcId(l.source)}" href="${esc(safeURL(l.url))}" target="_blank" rel="noopener">${icon(l.source)}${esc(l.label)}</a>`).join('')}${shareBtn('a-'+a.id)}</div>
+    ${inLists(a)}${chips(a)}</article>`)}
 };
 let turn=0;
 const put=(html,nav,title)=>{
   const v=$('#view');v.innerHTML=html;v.classList.remove('view');void v.offsetWidth;v.classList.add('view');
-  for(const k of['home','topics','channels'])$('#nav-'+k).classList.toggle('on',k===nav);
+  for(const k of['home','topics','channels','playlists'])$('#nav-'+k).classList.toggle('on',k===nav);
   document.title=title?`${title} | מגזין RL`:'מגזין RL';
 };
 const current=()=>{const h=place(),id=h.slice(2);
   if(/^[ad]-/.test(h)&&ARTICLES.some(a=>a.id===id))return{kind:'article',id,open:h[0]==='d'};
   if(h.startsWith('t-')&&tp(id))return{kind:'topic',id};
   if(h.startsWith('c-')&&CHANNELS.some(c=>c.id===id))return{kind:'channel',id};
+  if(h.startsWith('p-')&&pl(id))return{kind:'playlist',id};
+  if(h==='playlists'||/^p-/.test(h))return{kind:'playlists'};
   if(h==='topics'||/^t-/.test(h))return{kind:'topics'};
   if(h==='channels'||/^c-/.test(h))return{kind:'channels'};
   return{kind:'home'}};
@@ -358,10 +375,12 @@ const render=async()=>{
     try{full=await load(shortURL(r.id))}
     catch(_){if(mine===turn)put(`<p class="empty">הכתבה לא נטענה. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>${HOME}`,'home');return}
     if(mine!==turn)return;
-    put(views.article({...full,detail:item.detail}),'home',item.title);
+    put(views.article({...full,detail:item.detail}),item.from?'playlists':'home',item.title);
     if(r.open)openDetail($('.det[data-id]'));
   }else if(r.kind==='topic')put(views.topic(r.id),'topics',tp(r.id).name);
   else if(r.kind==='channel')put(views.channel(ch(r.id)),'channels',ch(r.id).name);
+  else if(r.kind==='playlist')put(views.playlist(pl(r.id)),'playlists',pl(r.id).name);
+  else if(r.kind==='playlists')put(views.playlists(),'playlists','פלייליסטים');
   else if(r.kind==='topics')put(views.topics(),'topics','נושאים');
   else if(r.kind==='channels')put(views.channels(),'channels','ערוצים');
   else put(views.home(),'home');
@@ -376,7 +395,7 @@ document.addEventListener('click',async e=>{
   else if(b=t('.det-btn,.retry'))openDetail(b.closest('.det'));
   else if(b=t('.det-close')){const box=b.closest('.det'),btn=box.querySelector('.det-btn');openDetail(box);btn.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});btn.focus({preventScroll:true})}
   else if(t('.more')){const y=scrollY;shown+=PAGE;await render();scrollTo(0,y)}
-  else if(b=t('.share')){const a=ARTICLES.find(x=>x.id===b.dataset.id),url=address('a-'+a.id),s=b.querySelector('span');
+  else if(b=t('.share')){const g=b.dataset.go,a=g[0]==='p'?{title:pl(g.slice(2)).name}:ARTICLES.find(x=>x.id===g.slice(2)),url=address(g),s=b.querySelector('span');
     try{if(navigator.share)await navigator.share({title:a.title,url});else{await navigator.clipboard.writeText(url);s.textContent='הקישור הועתק';setTimeout(()=>s.textContent='שיתוף',2500)}}catch(_){}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;shown=PAGE;$('#results').innerHTML=homeList()}});
@@ -405,7 +424,7 @@ paintTheme();
 $('#today').textContent=fmt(new Date(),{weekday:'long',...LONG_DATE});
 try{
   const d=await getJSON('AbstractS/index.json');
-  TOPICS=d.topics;CHANNELS=d.channels;ARTICLES=d.articles;
+  TOPICS=d.topics;CHANNELS=d.channels;ARTICLES=d.articles;PLAYLISTS=d.playlists||[];FEED=ARTICLES.filter(a=>!a.from);
   $('#updated').textContent='עודכן: '+fmt(new Date(d.updated),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.';
   go();
 }catch(_){$('#view').innerHTML='<p class="empty">האתר לא נטען. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>'}
